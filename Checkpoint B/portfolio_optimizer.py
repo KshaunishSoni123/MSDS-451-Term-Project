@@ -64,12 +64,10 @@ def stage_args(stage, args):
         "preprocess": [("--train-frac", args.train_frac)],
         "tune": [("--trials", args.trials), ("--seeds", args.tune_seeds),
                  ("--max-weight", args.max_weight), ("--bond-limit", args.bond_limit),
-                 ("--tilt", args.tilt), ("--cvar-penalty", args.cvar_penalty),
-                 ("--cvar-budget", args.cvar_budget)],
+                 ("--tilt", args.tilt)],
         "train": [("--default-params", args.default_params), ("--seeds", args.seeds),
                   ("--max-weight", args.max_weight), ("--bond-limit", args.bond_limit),
-                  ("--tilt", args.tilt), ("--cvar-penalty", args.cvar_penalty),
-                  ("--cvar-budget", args.cvar_budget), ("--no-refit", args.no_refit)],
+                  ("--tilt", args.tilt), ("--no-refit", args.no_refit)],
         "simulate": [("--paths", args.paths), ("--pool-start", args.pool_start)],
     }[stage]
 
@@ -129,10 +127,6 @@ def parse_args():
     group.add_argument("--max-weight", type=float, help="tune/train: per-stock weight cap (default 0.05)")
     group.add_argument("--bond-limit", type=float, help="tune/train: max combined SHY + TLT weight (default 0.25)")
     group.add_argument("--tilt", type=float, help="tune/train: fix the tilt away from equal weight (tuned if omitted)")
-    group.add_argument("--cvar-penalty", type=float,
-                       help="tune/train: fix the weight on tail risk above the budget (tuned if omitted)")
-    group.add_argument("--cvar-budget", type=float,
-                       help="tune/train: daily 5%% CVaR allowed before the penalty applies (default 0.035)")
     group.add_argument("--no-refit", action="store_true", help="train: skip the refit on all training days")
     group.add_argument("--paths", type=int, help="simulate: number of Monte Carlo paths")
     group.add_argument("--pool-start", help="simulate: first day of history to bootstrap from")

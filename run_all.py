@@ -33,7 +33,7 @@ Usage:
     ./run_all.sh --bond-limit 0.2 --tilt 0.5   # fix the anchor instead of tuning it
 
 Options not listed below (e.g. --trials, --seeds, --max-weight, --tilt,
---bond-limit, --cvar-penalty, --cvar-budget, --paths, --no-refit) are passed to Checkpoint B's portfolio_optimizer.py; see
+--bond-limit, --paths, --no-refit) are passed to Checkpoint B's portfolio_optimizer.py; see
 ``Checkpoint B/portfolio_optimizer.py --help``.
 """
 

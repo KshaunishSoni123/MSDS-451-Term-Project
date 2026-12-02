@@ -51,21 +51,16 @@ from lstm_model import (
 )
 
 
-CVAR_RANGE = (10.0, 100.0)  # log-uniform; below ~10 the bond sleeve stays near zero
-
 log = logging.getLogger("tune_lstm")
 
 
 def suggest_params(trial, fixed):
     """Search space; ``fixed`` holds settings given on the command line."""
     tilt = fixed["tilt"] if "tilt" in fixed else trial.suggest_float("tilt", 0.1, 1.0)
-    cvar = (fixed["cvar_penalty"] if "cvar_penalty" in fixed
-            else trial.suggest_float("cvar_penalty", *CVAR_RANGE, log=True))
     return {
         **DEFAULT_PARAMS,
         **fixed,
         "tilt": tilt,
-        "cvar_penalty": cvar,
         "turnover_penalty": trial.suggest_float("turnover_penalty", 1e-3, 1.0, log=True),
         "rank_loss_weight": trial.suggest_float("rank_loss_weight", 1e-3, 1.0, log=True),
         "concentration_penalty": trial.suggest_float("concentration_penalty", 1e-3, 1.0, log=True),
@@ -135,11 +130,6 @@ def parse_args():
                         help="Max combined SHY + TLT weight (default: lstm_model.BOND_LIMIT)")
     parser.add_argument("--tilt", type=float, default=None,
                         help="Fix the tilt away from equal weight instead of searching it")
-    parser.add_argument("--cvar-penalty", type=float, default=None,
-                        help="Fix the CVaR penalty weight instead of searching it")
-    parser.add_argument("--cvar-budget", type=float, default=None,
-                        help="Daily 5%% CVaR allowed before the penalty applies "
-                             "(default: lstm_model.CVAR_BUDGET)")
     return parser.parse_args()
 
 
@@ -161,8 +151,7 @@ def main():
         for _, va in folds
     ]
     log.info("Equal-weight validation Sharpe by fold: %s", np.round(ew_scores, 3))
-    fixed = {k: getattr(args, k) for k in ("max_weight", "bond_limit", "tilt",
-                                           "cvar_penalty", "cvar_budget")
+    fixed = {k: getattr(args, k) for k in ("max_weight", "bond_limit", "tilt")
              if getattr(args, k) is not None}
 
     study = optuna.create_study(
@@ -170,10 +159,8 @@ def main():
         sampler=optuna.samplers.TPESampler(seed=SEED),
         pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=0),
     )
-    # Baseline: no turnover or rank regularization, 63-day training window,
-    # weakest CVaR penalty in the range
+    # Baseline: no turnover or rank regularization, 63-day training window
     study.enqueue_trial({
-        **({} if args.cvar_penalty is not None else {"cvar_penalty": CVAR_RANGE[0]}),
         "turnover_penalty": 1e-3,
         "rank_loss_weight": 1e-3,
         "concentration_penalty": 1e-3,

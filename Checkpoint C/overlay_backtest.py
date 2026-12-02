@@ -343,7 +343,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--checkpoint-b", type=Path, default=CHECKPOINT_B,
                         help="Checkpoint B folder with the LSTM backtest outputs")
-    parser.add_argument("--capital", type=float, default=1_000_000,
+    parser.add_argument("--capital", type=float, default=100_000,
                         help="Starting portfolio value, for dollar PnL")
     parser.add_argument("--window", type=int, default=20, help="Bollinger SMA / std window")
     parser.add_argument("--k", type=float, default=2.0, help="Entry threshold in standard deviations")

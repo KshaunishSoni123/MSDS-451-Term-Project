@@ -17,7 +17,7 @@ Tables (data/results/):
                               correlation, alpha, tracking error, information
                               ratio, up/down capture
     fund_calendar_returns.csv return by calendar year (first/last are partial)
-    fund_comparison.png       growth of $1M and drawdowns
+    fund_comparison.png       growth of $100K and drawdowns
 
 Usage:
     python fund_comparison.py          # after overlay_backtest.py
@@ -154,16 +154,16 @@ def plot(returns, capital, path):
     for name in returns:
         style = {"color": COLORS[name], "lw": 2.2 if name == FUND else 1.4,
                  "ls": "--" if name == GROSS else "-"}
-        ax.plot(wealth.index, wealth[name] / 1e6, label=name, **style)
+        ax.plot(wealth.index, wealth[name] / 1e3, label=name, **style)
         if name != GROSS:
             ax2.plot(drawdown.index, 100 * drawdown[name], **style)
     for name in returns:
-        ax.annotate(f"${wealth[name].iloc[-1] / 1e6:.2f}M", (wealth.index[-1], wealth[name].iloc[-1] / 1e6),
+        ax.annotate(f"${wealth[name].iloc[-1] / 1e3:,.1f}K", (wealth.index[-1], wealth[name].iloc[-1] / 1e3),
                     xytext=(4, 0), textcoords="offset points", va="center", fontsize=8,
                     color=COLORS[name])
-    ax.axhline(capital / 1e6, color="black", lw=0.6, alpha=0.4)
-    ax.set_ylabel("Portfolio value ($M)")
-    ax.set_title(f"Growth of ${capital / 1e6:.0f}M: our ETF vs XBI and SPY "
+    ax.axhline(capital / 1e3, color="black", lw=0.6, alpha=0.4)
+    ax.set_ylabel("Portfolio value ($K)")
+    ax.set_title(f"Growth of ${capital / 1e3:,.0f}K: our ETF vs XBI and SPY "
                  f"({returns.index[0]:%b %Y} - {returns.index[-1]:%b %Y})")
     ax.legend(loc="upper left", frameon=False)
     ax2.set_ylabel("Drawdown (%)")
@@ -184,7 +184,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--checkpoint-b", type=Path, default=CHECKPOINT_B,
                         help="Checkpoint B folder (for SHY prices)")
-    parser.add_argument("--capital", type=float, default=1_000_000, help="Starting value for $ figures")
+    parser.add_argument("--capital", type=float, default=100_000, help="Starting value for $ figures")
     return parser.parse_args()
 
 
