@@ -53,7 +53,7 @@ Outputs:
     data/model/lstm.pt                     Ensemble weights + params
     data/results/backtest_returns.parquet  Daily out-of-sample returns
     data/results/backtest_weights.parquet  Weights at each rebalance
-    data/results/backtest_metrics.csv      LSTM vs equal weight vs XBI
+    data/results/backtest_metrics.csv      LSTM vs equal weight vs XBI vs SPY
 
 Usage:
     python lstm_model.py                    # uses best_params.json if present
@@ -92,7 +92,7 @@ BENCHMARK = "XBI"
 COMMISSION_BPS = 5     # brokerage commission per unit of turnover
 SLIPPAGE_BPS = 5       # execution slippage per unit of turnover
 COST_BPS = COMMISSION_BPS + SLIPPAGE_BPS   # Trading_Cost = |w_t - w_{t-1}| x COST_BPS
-MAX_WEIGHT = 0.15     # per-stock cap (with 20 stocks, 5% would allow no overweights)
+MAX_WEIGHT = 0.05      # per-stock cap (~8x equal weight across the ~150 XBI names)
 TILT = 0.5             # share of the stock sleeve the model may move away from equal weight
 BOND_LIMIT = 0.25      # SHY + TLT combined never exceed this
 N_FOLDS = 3            # walk-forward validation folds
@@ -171,6 +171,7 @@ def load_inputs():
         "returns": rets[tickers].to_numpy(),
         "rf": rets[RISK_FREE].fillna(0).to_numpy(),
         "bench": rets[BENCHMARK].fillna(0).to_numpy(),
+        "spy": rets["SPY"].fillna(0).to_numpy(),
         "tradable": eligible & px[tickers].notna().to_numpy(),
         "cutoff_idx": int(dates.searchsorted(test_start)),
     }
@@ -404,7 +405,8 @@ def regularized_loss(model, b, params):
         + params["concentration_penalty"] * conc
         - params["rank_loss_weight"] * rank
     )
-    return loss, {"sharpe": sharpe.item(), "turnover": trade.mean().item(), "rank": rank.item()}
+    return loss, {"sharpe": sharpe.item(), "turnover": trade.mean().item(), "rank": rank.item(),
+                  "safe": (w * b["is_safe"]).sum(1).mean().item()}
 
 
 # ---------------------------------------------------------------------------
@@ -655,6 +657,7 @@ def backtest(model, data, t=None):
     dates = data["dates"][start + 1: end + 1]
     daily = pd.DataFrame({k: np.concatenate(v) for k, v in series.items()}, index=dates)
     daily["xbi"] = data["bench"][start + 1: end + 1]
+    daily["spy"] = data["spy"][start + 1: end + 1]
     rf = data["rf"][start + 1: end + 1]
     metrics = pd.DataFrame({c: performance(daily[c].to_numpy(), rf) for c in daily}).T
 
@@ -664,6 +667,8 @@ def backtest(model, data, t=None):
     metrics.loc["lstm", "avg_turnover"] = np.mean(turnover_rows[1:])
     metrics.loc["lstm", "avg_max_weight"] = stocks.max(axis=1).mean()
     metrics.loc["lstm", "avg_safe_weight"] = weights.loc[:, data["is_safe"]].sum(axis=1).mean()
+    metrics.loc["lstm", "avg_shy_weight"] = weights[RISK_FREE].mean()
+    metrics.loc["lstm", "max_shy_weight"] = weights[RISK_FREE].max()
     metrics.loc["lstm", "avg_holdings_over_1pct"] = (stocks > 0.01).sum(axis=1).mean()
     # Active share of the stock sleeve vs equal weight over the stocks it could hold
     sleeve = stocks.div(stocks.sum(axis=1), axis=0)
