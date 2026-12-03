@@ -19,6 +19,8 @@ Stages, in run order:
         overlay      overlay_backtest.py: Bollinger trading on top of the LSTM weights,
                      net of trading costs and fund fees
         compare      fund_comparison.py: our ETF vs XBI vs SPY
+        fund-simulate  fund_monte_carlo.py: Monte Carlo of the final fund (LSTM weights +
+                     overlay + fees) vs XBI and SPY
 
 Each stage is a separate script and stops the run on failure. Prices are
 cached; pass --refresh to download fresh data in both checkpoints.
@@ -55,6 +57,7 @@ C_STAGES = {
     "bb-simulate": "bollinger_monte_carlo.py",
     "overlay": "overlay_backtest.py",
     "compare": "fund_comparison.py",
+    "fund-simulate": "fund_monte_carlo.py",
 }
 STAGES = B_STAGES + list(C_STAGES)
 
@@ -77,7 +80,7 @@ def parse_args():
     group.add_argument("--refresh", action="store_true",
                        help="Re-download prices in both checkpoints")
 
-    group = parser.add_argument_group("Checkpoint C (bb-backtest, bb-simulate, overlay)")
+    group = parser.add_argument_group("Checkpoint C (bb-backtest, bb-simulate, overlay, fund-simulate)")
     group.add_argument("--window", type=int, help="Bollinger SMA / std window (default 20)")
     group.add_argument("--k", type=float, help="Entry threshold in standard deviations (default 2.0)")
     group.add_argument("--commission-bps", type=float,
@@ -86,6 +89,7 @@ def parse_args():
     group.add_argument("--long-exposure", type=float, help="Multiplier on a long signal (default 1.5)")
     group.add_argument("--short-exposure", type=float, help="Multiplier on a short signal (default 0.5)")
     group.add_argument("--bb-paths", type=int, help="bb-simulate: number of Monte Carlo paths")
+    group.add_argument("--fund-paths", type=int, help="fund-simulate: number of Monte Carlo paths")
     group.add_argument("--cash-reserve", type=float,
                        help="overlay: share kept in SHY to fund long tilts (default 0.10)")
     group.add_argument("--management-fee", type=float, help="overlay: annual management fee (default 0.01)")
@@ -121,7 +125,9 @@ def c_args(stage, args):
             out += [flag, str(value)]
     if stage == "bb-simulate" and args.bb_paths is not None:
         out += ["--paths", str(args.bb_paths)]
-    if stage == "overlay":
+    if stage == "fund-simulate" and args.fund_paths is not None:
+        out += ["--paths", str(args.fund_paths)]
+    if stage in ("overlay", "fund-simulate"):
         for flag, value in (("--cash-reserve", args.cash_reserve),
                             ("--management-fee", args.management_fee),
                             ("--performance-fee", args.performance_fee),
